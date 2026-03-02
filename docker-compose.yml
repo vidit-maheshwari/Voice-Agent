@@ -1,0 +1,124 @@
+# ══════════════════════════════════════════════════════════════════════════════
+#
+# Services:
+#   mongodb    — Persistent MongoDB with volume
+#   backend1   — FastAPI instance 1 (port 8001 exposed for debug)
+#   backend2   — FastAPI instance 2 (port 8002 exposed for debug)
+#   nginx      — Load balancer (port 80 — single entry point)
+#   frontend   — React SPA served by nginx:alpine (port 3000 for debug)
+#
+# Network: All services on `voiceestate` bridge network.
+# ══════════════════════════════════════════════════════════════════════════════
+
+version: "3.9"
+
+networks:
+  voiceestate:
+    driver: bridge
+
+volumes:
+  mongo_data:   # Persistent MongoDB storage
+
+services:
+
+  # ── MongoDB ──────────────────────────────────────────────────────────────────
+  mongo:
+    image: mongo:7.0
+    container_name: voiceestate_mongo
+    restart: unless-stopped
+    networks: [voiceestate]
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: real_estate
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost/real_estate --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    # No external port in production — accessed only by backend services
+
+  # ── Backend Instance 1 ────────────────────────────────────────────────────────
+  backend1:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: voiceestate_backend1
+    restart: unless-stopped
+    networks: [voiceestate]
+    env_file: .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      # Instance label for logging/tracing
+      INSTANCE_ID: backend1
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "8001:8000"   # Direct debug access (remove in production)
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # ── Backend Instance 2 ────────────────────────────────────────────────────────
+  backend2:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: voiceestate_backend2
+    restart: unless-stopped
+    networks: [voiceestate]
+    env_file: .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      INSTANCE_ID: backend2
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "8002:8000"   # Direct debug access (remove in production)
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # ── Frontend ─────────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: voiceestate_frontend
+    restart: unless-stopped
+    networks: [voiceestate]
+    ports:
+      - "3000:80"     # Direct debug access
+    environment:
+      # These are baked at build time by Vite (VITE_ prefix)
+      VITE_API_URL: ""         # Empty = same origin (via Nginx proxy)
+      VITE_WS_URL: ""          # Empty = auto-detect ws://host/audio/ws
+
+  # ── Nginx Load Balancer ───────────────────────────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: voiceestate_nginx
+    restart: unless-stopped
+    networks: [voiceestate]
+    ports:
+      - "80:80"       # Single public entry point
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - backend1
+      - backend2
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
