@@ -124,5 +124,30 @@ npm run dev           # Opens at http://localhost:3000
 5.  **ID-based Update:** Say *"Update L001 price to 8 crore"*. The app uses the ID to unambiguously target the correct listing.
 
 ---
+
+## 🌟 7. Future Roadmap: UX & Efficiency Improvements
+
+While the current POC uses IDs for disambiguation, the system can be evolved for even better UX and efficiency:
+
+### **1. Hierarchical Project-Based Structure**
+Currently, agents use IDs (like `L001`) which can be mentally taxing for non-technical users. A more intuitive approach would be a **Project -> Unit** hierarchy:
+- **Location First:** Agents first create/select a "Project" (e.g., *DLF Midtown* or *Prestige Tower*).
+- **Natural Commands:** Once inside a project context, they can say *"Update the 4 BHK price"* or *"Mark the penthouse as sold"*. 
+- **UX Benefit:** This eliminates the need to remember abstract IDs and mimics how real estate agents naturally describe properties.
+
+### **2. Contextual Memory (Anaphora Resolution)**
+Implementing conversational state that remembers the *last mentioned* entity.
+- *Agent:* "Show DLF Midtown." 
+- *System:* "Showing DLF Midtown, price 7 CR."
+- *Agent:* "Update **its** price to 8 CR." (The system knows "its" refers to DLF Midtown).
+
+### **3. Neural TTS & Emotional Intelligence**
+Upgrading from basic browser speech to **Neural TTS (e.g., ElevenLabs)** to provide a more "human" and professional sounding assistant. The tone could even adjust to sound more urgent for success messages vs. neutral for data readouts.
+
+### **4. Advanced Multilingual Support (Hinglish)**
+In many markets like India, agents frequently switch between English and Hindi. Improving the STT/LLM pipeline to handle code-switching (*"DLF Midtown ka price 8 crore kar do"*) would significantly lower the barrier to entry.
+
+---
 *Built for Amatyaa POC by Vidit (SDE Intern Candidate)*
+
 
