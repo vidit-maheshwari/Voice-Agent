@@ -17,6 +17,12 @@ export function useWebSocket(sessionId, onMessage) {
   const pingTimer = useRef(null);
   const retryCount = useRef(0);
   const [connected, setConnected] = useState(false);
+  const onMessageRef = useRef(onMessage);
+
+  // Sync ref with latest handler
+  useEffect(() => {
+    onMessageRef.current = onMessage;
+  }, [onMessage]);
 
   const connect = useCallback(() => {
     if (!sessionId) return;
@@ -38,7 +44,7 @@ export function useWebSocket(sessionId, onMessage) {
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        onMessage(data);
+        if (onMessageRef.current) onMessageRef.current(data);
       } catch {
         // pong or non-JSON — ignore
       }

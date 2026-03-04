@@ -69,9 +69,21 @@ export default function StatusBar({ connected, status, lastParsed, awaiting }) {
             {lastParsed && (
                 <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                     <span style={{ fontSize: 12, color: "#475569" }}>Last:</span>
+                    {/* Operation badge */}
                     <span className={`badge op-tag ${OP_COLOR[lastParsed.operation] || "badge-violet"}`}>
                         {lastParsed.operation}
                     </span>
+
+                    {/* Extracted listing ID — shown when LLM found one in speech */}
+                    {lastParsed.listing_id && (
+                        <span
+                            className="listing-id-badge"
+                            title="Listing ID extracted from your voice command"
+                            style={{ fontSize: 11, padding: "2px 8px" }}
+                        >
+                            {lastParsed.listing_id}
+                        </span>
+                    )}
 
                     {/* Confidence bar */}
                     <div style={{ flex: 1, minWidth: 120, maxWidth: 200 }}>

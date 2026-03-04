@@ -12,6 +12,7 @@ class ListingCreate(BaseModel):
     size: Optional[str] = Field(None, max_length=100)
     status: Optional[str] = Field(None, max_length=50)
     notes: Optional[str] = Field(None, max_length=1000)
+    # listing_id is NOT accepted from clients — it is auto-generated server-side
 
 
 class ListingUpdate(BaseModel):
@@ -23,6 +24,7 @@ class ListingUpdate(BaseModel):
 
 class ListingResponse(BaseModel):
     id: str = Field(alias="_id")
+    listing_id: Optional[str] = None   # Short human-friendly ID, e.g. "L001"
     name: str
     price: Optional[str] = None
     size: Optional[str] = None
@@ -38,7 +40,11 @@ class ListingResponse(BaseModel):
 # ─── LLM Parsed Output ───────────────────────────────────────────────────────
 
 class LLMData(BaseModel):
-    """The `data` sub-object returned by the LLM."""
+    """
+    The `data` sub-object returned by the LLM.
+    listing_id is populated when the user says an explicit ID like "Update L101".
+    """
+    listing_id: Optional[str] = None   # e.g. "L101" — extracted from speech
     name: Optional[str] = None
     price: Optional[str] = None
     size: Optional[str] = None
@@ -68,9 +74,10 @@ class LLMResponse(BaseModel):
 
 class PendingOperation(BaseModel):
     """Stored in session when a CREATE conflicts with an existing listing."""
-    type: str               # Always "CREATE" currently; extensible
+    type: str                           # Always "CREATE" currently; extensible
     data: LLMData
-    original_name: str      # The name that caused the conflict
+    original_name: str                  # The name that caused the conflict
+    original_id: Optional[str] = None   # listing_id of the existing doc (preferred for update)
 
 
 class SessionState(BaseModel):

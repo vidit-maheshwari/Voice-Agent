@@ -44,10 +44,20 @@ async def connect_db() -> None:
     # `unique=True` + sparse=False means every document MUST have a unique name.
     await mongodb.db.listings.create_indexes([
         IndexModel([("name", ASCENDING)], unique=True, name="unique_listing_name"),
+        IndexModel([("listing_id", ASCENDING)], unique=True, sparse=True, name="unique_listing_id"),
         IndexModel([("created_at", ASCENDING)], name="created_at_idx"),
         IndexModel([("status", ASCENDING)], name="status_idx"),
     ])
     log.info("MongoDB indexes ensured")
+
+    # Ensure the counter document for sequential listing IDs exists.
+    # upsert=True creates it only if it doesn't exist yet (idempotent).
+    await mongodb.db.counters.update_one(
+        {"_id": "listing_id"},
+        {"$setOnInsert": {"seq": 0}},
+        upsert=True,
+    )
+    log.info("Counter collection initialized")
 
 
 async def close_db() -> None:
